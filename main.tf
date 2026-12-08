@@ -39,6 +39,7 @@ resource "aws_instance" "this" {
   associate_public_ip_address = true
   subnet_id     = var.subnet_id
   vpc_security_group_ids = [var.security_group_id]
+  iam_instance_profile = aws_iam_instance_profile.instance_profile.name
 
   key_name = aws_key_pair.this.key_name
 
@@ -56,8 +57,26 @@ resource "aws_instance" "this" {
 
 # 1 - create policy 
 
-# 2 - create role 
+resource "aws_iam_policy" "policy" {
+  policy = file("./grafana-policy.json")
+
+}
+
+# 2 - create role
+resource "aws_iam_role" "role" {
+  assume_role_policy = file("./grafana-role-asume-policy.json")
+}
 
 # 3 - create policy to role attachment 
 
-# 4 - create instance profile 
+resource "aws_iam_role_policy_attachment" "policy_attachment" {
+  policy_arn = aws_iam_policy.policy.arn
+  role       = aws_iam_role.role.name
+}
+
+resource "aws_iam_instance_profile" instance_profile {
+  name = "mate-aws-grafana-instance-profile"
+  role = aws_iam_role.role.name
+}
+
+
